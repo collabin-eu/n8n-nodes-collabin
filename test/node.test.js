@@ -60,6 +60,27 @@ test('reads single records from the /v1 API with the API key credential', async 
 	}
 });
 
+test('returns the server decision for a write key updating its creator’s leave', async () => {
+	const decided = { id: 9, user_id: 23, status: 'APPROVED' };
+	const { output, requests } = await run({ resource: 'leave', operation: 'updateStatus', leaveId: 9, status: 'APPROVED' },
+		{ respond: () => decided });
+	assert.equal(requests.length, 1);
+	assert.equal(requests[0].method, 'PUT');
+	assert.deepEqual(output[0].json, decided);
+});
+
+test('surfaces an API permission error without retrying or emitting a success item', async () => {
+    const context = executeContext({resource: 'leave', operation: 'updateStatus', leaveId: 9, status: 'APPROVED'}, {
+        respond: () => { throw {statusCode: 403, message: 'A write key is required'}; },
+    });
+    await assert.rejects(new Collabin().execute.call(context), (error) => {
+        assert.equal(error.constructor.name, 'NodeApiError');
+        assert.equal(String(error.httpCode), '403');
+        return true;
+    });
+    assert.equal(context.requests.length, 1);
+});
+
 test('lists a limited page with the filters', async () => {
 	const cases = [
 		[{ resource: 'user', operation: 'getAll', returnAll: false, limit: 2, filters: { status: 'ACTIVE' } }, '/users', { status: 'ACTIVE', limit: 2 }],
