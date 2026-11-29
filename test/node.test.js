@@ -509,3 +509,21 @@ test('exposes cancellation lifecycle statuses in both leave list filters', () =>
     assert.equal(filters.length, 2);
     for (const filter of filters) assert.deepEqual(filter.options.find(o => o.name === 'status').options.map(o => o.value).sort(), ['APPROVED', 'CANCELLATION_REQUESTED', 'CANCELLED', 'PENDING', 'REJECTED', 'WITHDRAWN']);
 });
+
+test('preserves the leave approver and cancellation decision fields in API and trigger output', async () => {
+	const original = { id: 42, user_id: 7, approver_id: 3 };
+	const stages = [
+		{ ...original, status: 'CANCELLATION_REQUESTED', cancellation_reason: 'Changed plans' },
+		{ ...original, status: 'APPROVED', cancellation_reason: 'Changed plans', cancellation_decision_reason: 'Keep dates' },
+		{ ...original, status: 'CANCELLED', cancellation_reason: 'Changed plans', cancellation_decision_reason: 'Accepted', cancelled_by_id: 7 },
+		{ id: 43, user_id: 7, status: 'CANCELLED', cancelled_by_id: 7 },
+	];
+	for (const data of stages) {
+		const { output } = await run({ resource: 'leave', operation: 'get', leaveId: data.id }, { respond: () => data });
+		assert.deepEqual(output[0].json, data);
+		const body = { event: 'leave.status_changed', organization_id: 2, data };
+		const raw = Buffer.from(JSON.stringify(body));
+		const { context } = webhookContext({ body, events: ['leave.status_changed'], signature: sign('whsec_test', raw) });
+		assert.deepEqual(await new CollabinTrigger().webhook.call(context), { workflowData: [[{ json: body }]] });
+	}
+});
