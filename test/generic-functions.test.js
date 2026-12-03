@@ -68,6 +68,13 @@ test('toRfc3339 keeps explicit offsets', () => {
 	);
 });
 
+test('preserves a split record cursor down to microseconds when converting to UTC', () => {
+	for (const local of ['2026-11-26T12:30:00.123456+01:00', '2026-11-26T12:30:00.123456']) {
+		assert.equal(toRfc3339(local, 'Europe/Budapest'), '2026-11-26T11:30:00.123456Z');
+	}
+	assert.equal(toRfc3339('2026-11-26T11:30:00.000001Z', 'UTC'), '2026-11-26T11:30:00.000001Z');
+});
+
 test('toRfc3339 passes unparseable values through for the API to reject', () => {
 	assert.equal(toRfc3339('last tuesday', 'UTC'), 'last tuesday');
 });

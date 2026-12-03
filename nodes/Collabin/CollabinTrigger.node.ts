@@ -27,7 +27,7 @@ const EVENT_OPTIONS = [
 	{
 		name: 'Leave Created',
 		value: 'leave.created',
-		description: 'Triggered when a new leave request is created',
+		description: 'Triggered when a leave is created, including new intervals after a partial cancellation',
 	},
 	{
 		name: 'Leave Status Changed',

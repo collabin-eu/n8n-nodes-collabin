@@ -527,3 +527,20 @@ test('preserves the leave approver and cancellation decision fields in API and t
 		assert.deepEqual(await new CollabinTrigger().webhook.call(context), { workflowData: [[{ json: body }]] });
 	}
 });
+
+test('passes selected days and their retained intervals through API reads and signed events', async () => {
+	const day = { id: 42, status: 'CANCELLATION_REQUESTED', start_date: '2026-11-25', end_date: '2026-11-25' };
+	const other = { id: 44, split_from_id: 42, cancellation_review_id: 42, status: 'CANCELLATION_REQUESTED', start_date: '2026-11-27', end_date: '2026-11-27' };
+	const retained = { id: 43, split_from_id: 42, status: 'APPROVED', start_date: '2026-11-26', end_date: '2026-11-26' };
+	const { output } = await run({ resource: 'leave', operation: 'get', leaveId: 43 }, { respond: () => retained });
+	assert.deepEqual(output[0].json, retained);
+	for (const body of [
+		{ event: 'leave.status_changed', data: { ...day, cancellation_dates: ['2026-11-25', '2026-11-27'], retained_leaves: [retained], additional_selected_leaves: [other] } },
+		{ event: 'leave.created', data: retained },
+		{ event: 'leave.created', data: other },
+	]) {
+		const raw = Buffer.from(JSON.stringify(body));
+		const { context } = webhookContext({ body, signature: sign('whsec_test', raw) });
+		assert.deepEqual(await new CollabinTrigger().webhook.call(context), { workflowData: [[{ json: body }]] });
+	}
+});

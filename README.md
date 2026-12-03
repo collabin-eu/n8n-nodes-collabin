@@ -149,6 +149,8 @@ The node reads the signing key from its encrypted credential, recomputes this HM
 
 `data` contains the leave object for leave events (as in `GET /v1/leaves/:id`), or the presence rule for presence events. Presence rules include `request_policy`, `revision`, scope IDs and `revoked_at`. Leave objects include `presence_check` when the feature is available.
 
+When a cancellation splits a request into intervals, the first selected interval keeps the existing leave ID. The initial `leave.status_changed` event includes `data.retained_leaves` and any `data.additional_selected_leaves`. Each new interval also emits `leave.created` with `split_from_id` pointing to the source. When approval is required, the primary record lists the selected dates in `cancellation_dates`; additional selected intervals point to its ID through `cancellation_review_id`. A single decision emits a status event for each affected interval. Filter out `data.split_from_id` on creation if your workflow only notifies on new submissions. For calendar sync, upsert by leave ID and compare `updated_at` because events can arrive out of order. **Leave → Get Many → Updated Since** returns all changed intervals.
+
 ### Currently supported events
 
 | Event | Fired when |

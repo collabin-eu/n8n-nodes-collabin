@@ -158,9 +158,16 @@ function timeZoneOffset(instant: number, timeZone: string): number {
  */
 export function toRfc3339(value: unknown, timeZone: string): string {
 	const text = dateTimeToString(value);
+	// Date normalizes offsets but only retains milliseconds. Preserve the
+	// API cursor's fraction so polling cannot replay earlier versions.
+	const fraction = text.match(/:\d{2}(\.\d+)(?:Z|[+-]\d{2}:?\d{2})?$/i)?.[1];
+	const utcTimestamp = (instant: Date) => {
+		const iso = instant.toISOString();
+		return fraction ? iso.replace(/\.\d{3}Z$/, fraction.padEnd(4, '0') + 'Z') : iso;
+	};
 	if (/(?:Z|[+-]\d{2}:?\d{2})$/i.test(text)) {
 		const parsed = new Date(text);
-		return Number.isNaN(parsed.getTime()) ? text : parsed.toISOString();
+		return Number.isNaN(parsed.getTime()) ? text : utcTimestamp(parsed);
 	}
 	const match = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?)?$/.exec(
 		text,
@@ -173,7 +180,7 @@ export function toRfc3339(value: unknown, timeZone: string): string {
 	const wallClock = Date.UTC(+year, +month - 1, +day, +hour, +minute, +second);
 	// The offset is looked up again at the result so DST changes are respected.
 	const firstGuess = wallClock - timeZoneOffset(wallClock, timeZone);
-	return new Date(wallClock - timeZoneOffset(firstGuess, timeZone)).toISOString();
+	return utcTimestamp(new Date(wallClock - timeZoneOffset(firstGuess, timeZone)));
 }
 
 /** Require explicit positive IDs so an empty team selection cannot become organization-wide. */
