@@ -544,3 +544,23 @@ test('passes selected days and their retained intervals through API reads and si
 		assert.deepEqual(await new CollabinTrigger().webhook.call(context), { workflowData: [[{ json: body }]] });
 	}
 });
+
+test('keeps mandatory leave ownership across API reads and both signed trigger events', async () => {
+ const base = { id: 32, user_id: 4, status: 'APPROVED', is_half_day: true };
+ const managed = { ...base, mandatory_absence_id: 7 };
+ const cancelled = { ...managed, status: 'CANCELLED' };
+ const page = { data: [managed, base], total: 2, limit: 50, offset: 0 };
+ for (const [params, response, expected] of [
+  [{ resource: 'leave', operation: 'get', leaveId: 32 }, managed, [managed]],
+  [{ resource: 'leave', operation: 'getAll', returnAll: true }, page, page.data],
+  [{ resource: 'user', operation: 'getLeaves', userId: 4, returnAll: true }, page, page.data],
+ ]) {
+  const { output } = await run(params, { respond: () => response });
+  assert.deepEqual(output.map(item => item.json), expected);
+ }
+ for (const [event, data] of [['leave.created', managed], ['leave.status_changed', cancelled], ['leave.status_changed', base]]) {
+  const body = { event, organization_id: 1, data };
+  const { context } = webhookContext({ body, signature: sign('whsec_test', Buffer.from(JSON.stringify(body))) });
+  assert.deepEqual(await new CollabinTrigger().webhook.call(context), { workflowData: [[{json: body}]] });
+ }
+});
