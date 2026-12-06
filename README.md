@@ -1,6 +1,6 @@
 # n8n-nodes-collabin
 
-This is an n8n community node package for [Collabin](https://collabin.eu), a multi-tenant leave management (HR) platform.
+This is an n8n community node package for [Collabin](https://www.collabin.eu/en), a multi-tenant leave management (HR) platform.
 
 It lets you manage leave requests, users, teams and the workday calendar via the Collabin REST API, and react in real time to leave events via webhooks — directly from your n8n workflows.
 
@@ -199,7 +199,7 @@ Then (re)start n8n — the node appears under "Collabin" in the nodes panel.
 ## Resources
 
 - [n8n community nodes documentation](https://docs.n8n.io/integrations/#community-nodes)
-- [Collabin](https://collabin.eu)
+- [Connect Collabin to n8n and set up your first workflow](https://www.collabin.eu/en/guides/n8n-collabin-node)
 
 ## License
 
