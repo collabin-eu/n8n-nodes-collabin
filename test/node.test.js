@@ -143,6 +143,24 @@ test('sends leave filters as calendar dates and updated_since as RFC 3339', asyn
 	assert.deepEqual(all.requests[0].qs, { limit: MAX_PAGE_SIZE, offset: 0 });
 });
 
+test('excludes a processed timestamp only on opt-in using the existing inclusive API filter', async () => {
+	const same = '2026-03-20T08:00:00.123456Z';
+	const next = '2026-03-20T08:00:00.123457Z';
+	const records = [{ id: 1, updated_at: same }, { id: 2, updated_at: same }, { id: 3, updated_at: next }];
+	const params = { resource: 'leave', operation: 'getAll', returnAll: true };
+	const options = { respond: ({ qs }) => {
+		assert.deepEqual(Object.keys(qs).sort(), ['limit', 'offset', 'updated_since']);
+		const data = records.filter(record => record.updated_at >= qs.updated_since);
+		return { data, total: data.length };
+	} };
+	const original = await run({ ...params, filters: { updated_since: same } }, options);
+	assert.deepEqual(original.output.map(item => item.json.id), [1, 2, 3]);
+	const exclusive = await run({ ...params, filters: { updated_since: same, exclude_updated_since: true } }, options);
+	assert.deepEqual(exclusive.output.map(item => item.json.id), [3]);
+	assert.equal(exclusive.requests[0].qs.updated_since, next);
+	await assert.rejects(run({ ...params, filters: { exclude_updated_since: true } }), /requires a valid Updated Since/);
+});
+
 test('creates a leave at noon UTC so the day never shifts', async () => {
 	const { requests } = await run({
 		resource: 'leave',

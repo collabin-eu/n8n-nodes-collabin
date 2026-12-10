@@ -167,7 +167,7 @@ When a cancellation splits a request into intervals, the first selected interval
 
 - **Notify on new leave requests** — `Collabin Trigger` (`leave.created`) → `Slack`/`Microsoft Teams`/`Email` node, notifying the approver.
 - **Approve/reject from an external tool** — any trigger → `Collabin` node (Leave → Update Status) to approve or reject a `PENDING` request from a ticketing system, chatbot, or internal tool.
-- **Incremental payroll/HRIS sync** — `Schedule Trigger` → `Collabin` node (Leave → Get Many, `Updated Since` = last run time, `Return All`) → push changes to an external payroll system.
+- **Incremental payroll/HRIS sync** — Use **Leave → Get Many → Return All** with **Updated Since** set to the last successfully processed checkpoint. Upsert by leave ID and apply only newer versions of that ID. After every page succeeds, save the greatest returned `updated_at` as its original string, preserving microseconds. The default inclusive filter replays records at the boundary, and different IDs may share that timestamp. In `n8n-nodes-collabin` 0.3.3+, enable **Exclude Updated Since** only after processing all records at that exact instant. The node then sends the next microsecond through the same filter on current and older Collabin servers.
 - **AI agent tool** — add the **Collabin** node as a tool on an `AI Agent` node so it can look up users, teams, leave types and leave requests when answering questions, or record a leave request.
 
 ## Compatibility

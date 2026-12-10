@@ -183,6 +183,17 @@ export function toRfc3339(value: unknown, timeZone: string): string {
 	return utcTimestamp(new Date(wallClock - timeZoneOffset(firstGuess, timeZone)));
 }
 
+/** Convert an exclusive cursor to the inclusive lower bound used by the API. */
+export function nextMicrosecond(utcTimestamp: string): string {
+	const parts = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d{1,9}))?Z$/.exec(utcTimestamp);
+	if (!parts) throw new Error('Exclude Updated Since requires a valid Updated Since timestamp');
+	const micros = Number((parts[2] ?? '').padEnd(6, '0').slice(0, 6)) + 1;
+	if (micros < 1_000_000) {
+		return parts[1] + '.' + String(micros).padStart(6, '0') + 'Z';
+	}
+	return new Date(Date.parse(parts[1] + 'Z') + 1000).toISOString();
+}
+
 /** Require explicit positive IDs so an empty team selection cannot become organization-wide. */
 export function parsePresenceIds(value: unknown, field: string): number[] {
 	const values = Array.isArray(value)

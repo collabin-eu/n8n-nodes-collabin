@@ -16,6 +16,7 @@ import { userFields, userOperations } from './descriptions/UserDescription';
 import {
 	collabinApiRequest,
 	collabinApiRequestAllItems,
+	nextMicrosecond,
 	parsePresenceIds,
 	toDateOnly,
 	toLeaveDay,
@@ -206,8 +207,11 @@ export class Collabin implements INodeType {
 						if (qs.end) {
 							qs.end = toDateOnly(qs.end);
 						}
-						if (qs.updated_since) {
-							qs.updated_since = toRfc3339(qs.updated_since, this.getTimezone());
+						const excludeBoundary = qs.exclude_updated_since === true;
+						delete qs.exclude_updated_since;
+						if (qs.updated_since || excludeBoundary) {
+							const since = toRfc3339(qs.updated_since, this.getTimezone());
+							qs.updated_since = excludeBoundary ? nextMicrosecond(since) : since;
 						}
 
 						if (returnAll) {

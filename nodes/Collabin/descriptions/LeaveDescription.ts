@@ -138,6 +138,13 @@ export const leaveFields: INodeProperties[] = [
 				description: 'Only return leave requests overlapping until this date (inclusive)',
 			},
 			{
+				displayName: 'Exclude Updated Since',
+				name: 'exclude_updated_since',
+				type: 'boolean',
+				default: false,
+				description: 'Whether to exclude records exactly at Updated Since. Use after processing every page at that timestamp.',
+			},
+			{
 				displayName: 'Start Date',
 				name: 'start',
 				type: 'dateTime',
@@ -165,7 +172,7 @@ export const leaveFields: INodeProperties[] = [
 				type: 'dateTime',
 				default: '',
 				description:
-					'Only return leave requests updated after this timestamp. Useful for incremental sync.',
+					'Only return leave requests updated at or after this timestamp. Use the original updated_at string to preserve microseconds.',
 			},
 			{
 				displayName: 'User ID',

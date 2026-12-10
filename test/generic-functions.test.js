@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { toDateOnly, toLeaveDay, toRfc3339 } = require('../dist/nodes/Collabin/GenericFunctions');
+const { nextMicrosecond, toDateOnly, toLeaveDay, toRfc3339 } = require('../dist/nodes/Collabin/GenericFunctions');
 
 // A Luxon DateTime, as an expression such as {{ $now }} can produce it.
 const luxonLike = (iso) => ({ toISO: () => iso });
@@ -66,6 +66,12 @@ test('toRfc3339 keeps explicit offsets', () => {
 		toRfc3339(new Date('2026-10-15T09:00:00Z'), 'Europe/Budapest'),
 		'2026-10-15T09:00:00.000Z',
 	);
+});
+
+test('advances to the next microsecond at submillisecond and year boundaries', () => {
+	assert.equal(nextMicrosecond('2026-12-31T23:59:59.999998Z'), '2026-12-31T23:59:59.999999Z');
+	assert.equal(nextMicrosecond('2026-12-31T23:59:59.999999Z'), '2027-01-01T00:00:00.000Z');
+	assert.equal(nextMicrosecond('2026-12-31T00:00:00.100000900Z'), '2026-12-31T00:00:00.100001Z');
 });
 
 test('preserves a split record cursor down to microseconds when converting to UTC', () => {
